@@ -1,0 +1,231 @@
+<Window x:Class="HRC.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="HRC — Ham Radio Companion"
+        Height="720" Width="1100"
+        MinHeight="500" MinWidth="800"
+        Background="{DynamicResource BgDark}"
+        Icon="icon.png">
+
+    <DockPanel>
+        <!-- ── Toolbar ── -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource BgPanel}"
+                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="10,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: hamburger -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+
+                    <!-- Hamburger -->
+                    <Button x:Name="BtnMenu" Content="≡" Width="34" Height="28" Padding="0"
+                            FontSize="18" FontFamily="Segoe UI" Cursor="Hand"
+                            VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                            Background="Transparent" BorderThickness="0"
+                            Foreground="{DynamicResource FgPrimary}"
+                            Click="BtnMenu_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="3"
+                                        Padding="4,2">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource BgLight}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                    <!-- Dropdown popup -->
+                    <Popup x:Name="MenuPopup" PlacementTarget="{Binding ElementName=BtnMenu}"
+                           Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                        <Border Background="{DynamicResource BgPanel}"
+                                BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                                CornerRadius="3" Margin="0,2,0,0" MinWidth="180">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.3" Color="Black"/>
+                            </Border.Effect>
+                            <StackPanel>
+                                <Button Content="📥  Import ADIF" Style="{DynamicResource BtnMenuItem}"
+                                        Click="BtnImportAdif_Click"/>
+                                <Button Content="📤  Export ADIF" Style="{DynamicResource BtnMenuItem}"
+                                        Click="BtnExportAdif_Click"/>
+                                <Separator Margin="8,2"/>
+                                <Button Content="⚙  Settings" Style="{DynamicResource BtnMenuItem}"
+                                        Click="BtnSettings_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </StackPanel>
+
+                <!-- Center: callsign -->
+                <TextBlock x:Name="TbCallsignBanner" Grid.Column="1"
+                           FontFamily="Segoe UI Semibold" FontSize="15"
+                           Foreground="{DynamicResource FgPrimary}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Visibility="Collapsed"/>
+
+                <!-- Right: SDR++ status -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse x:Name="SdrDot" Width="8" Height="8" Margin="0,0,6,0"
+                             Fill="{DynamicResource FgRed}"/>
+                    <TextBlock x:Name="TbSdrStatus" Text="SDR++ offline"
+                               Foreground="{DynamicResource FgMuted}" FontSize="11"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ── Status bar ── -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource BgPanel}"
+                BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="10,4">
+            <DockPanel>
+                <TextBlock x:Name="TbStatusMsg" Text="Ready"
+                           Foreground="{DynamicResource FgMuted}" FontSize="11"/>
+                <TextBlock x:Name="TbContactCount" DockPanel.Dock="Right"
+                           Foreground="{DynamicResource FgMuted}" FontSize="11" HorizontalAlignment="Right"/>
+            </DockPanel>
+        </Border>
+
+        <!-- ── Body ── -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="280" MinWidth="240" MaxWidth="360"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Contact log -->
+            <DockPanel Grid.Column="0" Background="{DynamicResource BgMid}">
+                <Border DockPanel.Dock="Top" Background="{DynamicResource BgPanel}"
+                        BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="10,8">
+                    <DockPanel>
+                        <Button x:Name="BtnDelete" Content="Delete Selected"
+                                Style="{DynamicResource BtnSecondary}"
+                                DockPanel.Dock="Right" Click="BtnDelete_Click"/>
+                        <TextBlock Text="Search:" Foreground="{DynamicResource FgMuted}"
+                                   VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0"/>
+                        <TextBox x:Name="TbSearch" TextChanged="TbSearch_TextChanged"/>
+                    </DockPanel>
+                </Border>
+
+                <DataGrid x:Name="ContactGrid">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Date/Time UTC" Binding="{Binding DateTimeDisplay}" Width="130"/>
+                        <DataGridTextColumn Header="Callsign"      Binding="{Binding Callsign}"        Width="90"/>
+                        <DataGridTextColumn Header="Name"          Binding="{Binding Name}"            Width="110"/>
+                        <DataGridTextColumn Header="Frequency"     Binding="{Binding FrequencyDisplay}" Width="100"/>
+                        <DataGridTextColumn Header="Mode"          Binding="{Binding Mode}"            Width="65"/>
+                        <DataGridTextColumn Header="Band"          Binding="{Binding Band}"            Width="55"/>
+                        <DataGridTextColumn Header="RST S"         Binding="{Binding RstSent}"         Width="55"/>
+                        <DataGridTextColumn Header="RST R"         Binding="{Binding RstReceived}"     Width="55"/>
+                        <DataGridTextColumn Header="Notes"         Binding="{Binding Notes}"           Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+
+            <!-- Splitter -->
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"
+                          Background="{DynamicResource Border}" Cursor="SizeWE"/>
+
+            <!-- Log panel -->
+            <Border Grid.Column="2" Background="{DynamicResource BgPanel}"
+                    BorderBrush="{DynamicResource Border}" BorderThickness="1,0,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="14,14,14,14">
+
+                        <TextBlock Text="LOG CONTACT" FontFamily="Segoe UI Semibold" FontSize="11"
+                                   Foreground="{DynamicResource Accent}" Margin="0,0,0,14"/>
+
+                        <TextBlock Text="FREQUENCY (MHz)" Style="{DynamicResource Label}"/>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button x:Name="BtnFetchSdr" Content="↺" DockPanel.Dock="Right"
+                                    Style="{DynamicResource BtnSecondary}" Width="30" Padding="0"
+                                    ToolTip="Fetch from SDR++" Click="BtnFetchSdr_Click"/>
+                            <TextBox x:Name="TbFreq" Margin="0,0,4,0"/>
+                        </DockPanel>
+
+                        <TextBlock Text="MODE" Style="{DynamicResource Label}"/>
+                        <ComboBox x:Name="CbMode" Margin="0,0,0,10" IsEditable="True">
+                            <ComboBoxItem Content=""/>
+                            <ComboBoxItem Content="SSB"/>
+                            <ComboBoxItem Content="USB"/>
+                            <ComboBoxItem Content="LSB"/>
+                            <ComboBoxItem Content="AM"/>
+                            <ComboBoxItem Content="FM"/>
+                            <ComboBoxItem Content="NFM"/>
+                            <ComboBoxItem Content="WFM"/>
+                            <ComboBoxItem Content="CW"/>
+                            <ComboBoxItem Content="FT8"/>
+                            <ComboBoxItem Content="FT4"/>
+                            <ComboBoxItem Content="JS8"/>
+                            <ComboBoxItem Content="RTTY"/>
+                            <ComboBoxItem Content="PSK31"/>
+                            <ComboBoxItem Content="SSTV"/>
+                            <ComboBoxItem Content="DMR"/>
+                            <ComboBoxItem Content="D-STAR"/>
+                            <ComboBoxItem Content="P25"/>
+                        </ComboBox>
+
+                        <TextBlock Text="CALLSIGN" Style="{DynamicResource Label}"/>
+                        <TextBox x:Name="TbCallsign" Margin="0,0,0,10" CharacterCasing="Upper"/>
+
+                        <TextBlock Text="NAME / HANDLE" Style="{DynamicResource Label}"/>
+                        <TextBox x:Name="TbName" Margin="0,0,0,10"/>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="RST SENT" Style="{DynamicResource Label}"/>
+                                <TextBox x:Name="TbRstSent" Text="59"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="RST RCVD" Style="{DynamicResource Label}"/>
+                                <TextBox x:Name="TbRstRcvd" Text="59"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="DATE / TIME (UTC)" Style="{DynamicResource Label}"/>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button x:Name="BtnNow" Content="Now" DockPanel.Dock="Right"
+                                    Style="{DynamicResource BtnSecondary}" Padding="8,4"
+                                    Click="BtnNow_Click" Margin="4,0,0,0"/>
+                            <TextBox x:Name="TbDateTime" ToolTip="yyyy-MM-dd HH:mm"/>
+                        </DockPanel>
+
+                        <TextBlock Text="NOTES" Style="{DynamicResource Label}"/>
+                        <TextBox x:Name="TbNotes" Margin="0,0,0,14"
+                                 Height="70" TextWrapping="Wrap"
+                                 AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+
+                        <Button x:Name="BtnLog" Content="LOG CONTACT"
+                                Style="{DynamicResource BtnPrimary}"
+                                FontSize="14" Padding="0,10" Click="BtnLog_Click"/>
+
+                        <Button x:Name="BtnClear" Content="Clear Form"
+                                Style="{DynamicResource BtnSecondary}"
+                                Margin="0,8,0,0" Click="BtnClear_Click"/>
+
+                        <Separator Margin="0,18,0,14"/>
+
+                        <TextBlock Text="SDR++ LIVE" FontFamily="Segoe UI Semibold" FontSize="11"
+                                   Foreground="{DynamicResource FgMuted}" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="TbLiveFreq" Text="—" FontSize="20"
+                                   Foreground="{DynamicResource FgGreen}" FontFamily="Consolas"/>
+                        <TextBlock x:Name="TbLiveMode" Text="—" FontSize="14"
+                                   Foreground="{DynamicResource FgMuted}" FontFamily="Consolas"/>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>
